@@ -9,14 +9,22 @@ import lombok.NonNull;
 public final class ExceptionHandlingHandler implements Handler {
     private final Handler delegate;
     private final ExceptionHandlers exceptionHandlers;
+    private final boolean logHandledExceptions;
 
-    private ExceptionHandlingHandler(Handler delegate, ExceptionHandlers exceptionHandlers) {
+    private ExceptionHandlingHandler(Handler delegate, ExceptionHandlers exceptionHandlers, boolean logHandledExceptions) {
         this.delegate = delegate;
         this.exceptionHandlers = exceptionHandlers;
+        this.logHandledExceptions = logHandledExceptions;
     }
 
     public static ExceptionHandlingHandler wrap(@NonNull Handler delegate, @NonNull ExceptionHandlers exceptionHandlers) {
-        return new ExceptionHandlingHandler(delegate, exceptionHandlers);
+        return ExceptionHandlingHandler.wrap(delegate, exceptionHandlers, false);
+    }
+
+    public static ExceptionHandlingHandler wrap(@NonNull Handler delegate,
+                                                @NonNull ExceptionHandlers exceptionHandlers,
+                                                boolean logHandledExceptions) {
+        return new ExceptionHandlingHandler(delegate, exceptionHandlers, logHandledExceptions);
     }
 
     @Override
@@ -25,7 +33,7 @@ public final class ExceptionHandlingHandler implements Handler {
             return this.delegate.handle(request);
 
         } catch (Exception exception) {
-            return this.exceptionHandlers.handle(request, exception);
+            return this.exceptionHandlers.handle(request, exception, this.logHandledExceptions);
         }
     }
 }

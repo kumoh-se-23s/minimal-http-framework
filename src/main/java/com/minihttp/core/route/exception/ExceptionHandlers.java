@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ExceptionHandlers {
     private static final System.Logger LOGGER = MiniHttpLogging.logger(MiniHttpLogging.ERROR);
+    private static final ExceptionHandler<Exception> UNEXPECTED_HANDLER = ExceptionHandlers::handleUnexpected;
 
     private final Map<Class<? extends Throwable>, ExceptionHandler<? extends Throwable>> handlers = new ConcurrentHashMap<>();
     private final Set<Class<? extends Throwable>> customizedTypes = ConcurrentHashMap.newKeySet();
@@ -38,7 +39,7 @@ public final class ExceptionHandlers {
         ExceptionHandlers exceptionHandlers = new ExceptionHandlers();
         exceptionHandlers.registerDefault(HttpStatusException.class, ExceptionHandlers::handleHttpStatus);
         exceptionHandlers.registerDefault(RequestValidationException.class, ExceptionHandlers::handleValidation);
-        exceptionHandlers.registerDefault(Exception.class, ExceptionHandlers::handleUnexpected);
+        exceptionHandlers.registerDefault(Exception.class, UNEXPECTED_HANDLER);
         return exceptionHandlers;
     }
 
@@ -58,11 +59,14 @@ public final class ExceptionHandlers {
     /**
      * @throws Exception 맞는 핸들러가 없거나(Error 등) 핸들러 자신이 실패했을 때.
      */
-    public HttpResponse handle(HttpRequest request, Throwable exception) throws Exception {
+    public HttpResponse handle(HttpRequest request, Throwable exception, boolean logHandled) throws Exception {
         for (Class<?> current = exception.getClass(); current != null; current = current.getSuperclass()) {
             ExceptionHandler<? extends Throwable> handler = this.handlers.get(current);
 
             if (handler != null) {
+                if (logHandled && handler != UNEXPECTED_HANDLER) {
+                    ExceptionHandlers.logHandled(request, exception);
+                }
                 return ExceptionHandlers.invoke(handler, request, exception);
             }
         }
@@ -79,6 +83,12 @@ public final class ExceptionHandlers {
                                                              Throwable exception) throws Exception {
         // 표에서 꺼낸 핸들러는 exception의 클래스(또는 상위 클래스)로 등록된 것이라 캐스팅이 안전하다.
         return handler.handle(request, (T) exception);
+    }
+
+    private static void logHandled(HttpRequest request, Throwable exception) {
+        LOGGER.log(System.Logger.Level.INFO,
+                   "Handled " + exception.getClass().getName() + " while handling " + request.method() + " " + request.path(),
+                   exception);
     }
 
     private static HttpResponse handleHttpStatus(HttpRequest request, HttpStatusException exception) {

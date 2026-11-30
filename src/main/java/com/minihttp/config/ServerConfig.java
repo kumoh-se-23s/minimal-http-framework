@@ -18,6 +18,7 @@ import java.util.List;
  * @param maxRequestByConnection 연결 하나에서 처리할 최대 요청 수
  * @param idleTimeout            요청 사이에 이 시간 동안 아무것도 안 오면 연결을 닫는다
  * @param shutdownGrace          종료 시 처리 중인 연결을 기다려 줄 최대 시간
+ * @param logHandledExceptions   핸들링된 예외의 stacktrace 출력여부
  */
 public record ServerConfig(@NonNull List<InetSocketAddress> addresses,
                            int backlog,
@@ -25,7 +26,8 @@ public record ServerConfig(@NonNull List<InetSocketAddress> addresses,
                            int readBufferSize,
                            int maxRequestByConnection,
                            @NonNull Duration idleTimeout,
-                           @NonNull Duration shutdownGrace) {
+                           @NonNull Duration shutdownGrace,
+                           boolean logHandledExceptions) {
 
     public ServerConfig {
         if (addresses.isEmpty()) {
@@ -77,6 +79,7 @@ public record ServerConfig(@NonNull List<InetSocketAddress> addresses,
         private int maxRequestByConnection = 32;
         private Duration idleTimeout = Duration.ofSeconds(30);
         private Duration shutdownGrace = Duration.ofSeconds(5);
+        private boolean logHandledExceptions = false;
 
         private Builder() {
         }
@@ -120,6 +123,11 @@ public record ServerConfig(@NonNull List<InetSocketAddress> addresses,
             return this;
         }
 
+        public Builder logHandledExceptions(boolean logHandledExceptions) {
+            this.logHandledExceptions = logHandledExceptions;
+            return this;
+        }
+
         public ServerConfig build() {
             return new ServerConfig(
                     this.addresses,
@@ -128,7 +136,8 @@ public record ServerConfig(@NonNull List<InetSocketAddress> addresses,
                     this.readBufferSize,
                     this.maxRequestByConnection,
                     this.idleTimeout,
-                    this.shutdownGrace
+                    this.shutdownGrace,
+                    this.logHandledExceptions
             );
         }
     }

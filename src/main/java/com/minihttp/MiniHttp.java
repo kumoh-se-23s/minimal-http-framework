@@ -102,6 +102,10 @@ public final class MiniHttp {
 
 
     public Handler buildHandler() {
+        return this.buildHandler(false);
+    }
+
+    private Handler buildHandler(boolean logHandledExceptions) {
         List<BaseRouter> routers = this.routerFactories.stream()
                                                        .map(routerFactory -> routerFactory.apply(this.container))
                                                        .toList();
@@ -112,7 +116,8 @@ public final class MiniHttp {
         ArgumentBinder argumentBinder = ArgumentBinder.create(this.dependencyRegistry, this.jsonMapper);
         Handler handler = ExceptionHandlingHandler.wrap(
                 RouteHandler.create(routerResolver, argumentBinder, this.jsonMapper),
-                this.exceptionHandlers
+                this.exceptionHandlers,
+                logHandledExceptions
         );
 
         if (this.openApiConfig.enabled()) {
@@ -124,12 +129,12 @@ public final class MiniHttp {
             handler = request -> middleware.handle(request, next);
         }
 
-        return AccessLogHandler.wrap(ExceptionHandlingHandler.wrap(handler, this.exceptionHandlers));
+        return AccessLogHandler.wrap(ExceptionHandlingHandler.wrap(handler, this.exceptionHandlers, logHandledExceptions));
     }
 
     public HttpServer start(@NonNull ServerConfig config) throws IOException {
         try {
-            HttpServer server = new HttpServer(config, this.buildHandler());
+            HttpServer server = new HttpServer(config, this.buildHandler(config.logHandledExceptions()));
             server.onStopped(this.container::close);
             server.start();
             return server;

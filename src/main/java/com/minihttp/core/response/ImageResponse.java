@@ -38,4 +38,8 @@ public class ImageResponse extends HttpResponse {
     public static ImageResponse JpegResponse(@NonNull HttpStatus status, byte[] rawPng) {
         return new ImageResponse(status, ContentType.IMAGE_JPEG, rawPng);
     }
+
+    public static ImageResponse WebpResponse(@NonNull HttpStatus status, byte[] rawWebp) {
+        return new ImageResponse(status, ContentType.IMAGE_WEBP, rawWebp);
+    }
 }

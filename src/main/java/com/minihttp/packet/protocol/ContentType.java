@@ -17,7 +17,8 @@ public enum ContentType {
     MULTIPART_FORM_DATA("multipart/form-data", null),
 
     IMAGE_PNG("image/png", null),
-    IMAGE_JPEG("image/jpeg", null);
+    IMAGE_JPEG("image/jpeg", null),
+    IMAGE_WEBP("image/webp", null);
 
     private final String mimeType;
     private final Charset charset;
